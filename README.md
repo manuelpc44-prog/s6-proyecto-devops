@@ -1,4 +1,4 @@
-# Catálogo de documentos de consulta — Proyecto DevOps (Tarea Unidad 2, Set A)
+# Catálogo de documentos de consulta — Proyecto DevOps (Tarea Unidad 2, Set A.)
 
 Solución web local para una unidad administrativa: un **frontend (Nginx)** muestra un catálogo
 simulado de documentos y su categoría, y una **API (Python Flask)** entrega los datos y el estado
