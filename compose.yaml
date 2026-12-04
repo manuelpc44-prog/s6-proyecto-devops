@@ -1,0 +1,63 @@
+# compose.yaml - Catálogo de documentos de consulta (frontend Nginx + API Flask)
+# Se valida con:  docker compose config
+# Se ejecuta con: docker compose up -d --build
+
+name: s6-proyecto-devops
+
+services:
+  # Servicio API: entrega datos simulados mediante /api/documentos y /health
+  api:
+    build:
+      context: ./api              # Dockerfile del servicio API
+    image: s6-api:1.0.0
+    container_name: s6-api
+    environment:
+      APP_ENV: ${APP_ENV:-local}  # valores tomados desde .env (ver .env.example)
+      API_TOKEN: ${API_TOKEN:-sin_definir}  # reservado; valor real solo en .env local
+    expose:
+      - "5000"                    # puerto solo interno: NO se publica al anfitrión
+    networks:
+      - red_catalogo
+    volumes:
+      - logs_api:/app/logs        # volumen nombrado para registros de la API
+    healthcheck:
+      # Sin curl (no existe en python:slim): se usa la biblioteca estándar de Python
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped       # política de reinicio
+
+  # Servicio frontend: Nginx sirve la interfaz y reenvía /api al servicio "api"
+  frontend:
+    build:
+      context: ./frontend
+    image: s6-frontend:1.0.0
+    container_name: s6-frontend
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"   # único puerto expuesto al equipo anfitrión
+    depends_on:
+      api:
+        condition: service_healthy    # el frontend inicia cuando la API está saludable
+    networks:
+      - red_catalogo
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+# Red propia: los servicios se resuelven por nombre (api, frontend)
+networks:
+  red_catalogo:
+    driver: bridge
+
+# Volumen nombrado para registros
+volumes:
+  logs_api:

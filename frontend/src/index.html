@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catálogo de documentos de consulta</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #1f2933; }
+    header { background: #0b7a3b; color: #fff; padding: 1.2rem 2rem; }
+    main { max-width: 900px; margin: 1.5rem auto; padding: 0 1rem; }
+    .estado { padding: .6rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-weight: bold; }
+    .ok { background: #d8f3e3; color: #0b5c2e; } .error { background: #fde0e0; color: #8a1c1c; }
+    select { padding: .4rem; margin-bottom: 1rem; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { padding: .6rem; border-bottom: 1px solid #dde3e8; text-align: left; }
+    th { background: #e8eef3; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Catálogo de documentos de consulta</h1>
+    <p>Unidad administrativa · datos simulados</p>
+  </header>
+  <main>
+    <div id="estado" class="estado">Comprobando servicio…</div>
+    <label for="filtro">Categoría: </label>
+    <select id="filtro"><option value="">Todas</option></select>
+    <table>
+      <thead><tr><th>ID</th><th>Documento</th><th>Categoría</th><th>Versión</th><th>Estado</th></tr></thead>
+      <tbody id="tabla"></tbody>
+    </table>
+  </main>
+  <script>
+    // Las rutas son relativas: Nginx las reenvía al servicio "api" por la red de Compose.
+    async function comprobarServicio() {
+      const el = document.getElementById('estado');
+      try {
+        const r = await fetch('/health');
+        const d = await r.json();
+        el.textContent = 'Servicio API: ' + d.status;
+        el.className = 'estado ok';
+      } catch (e) {
+        el.textContent = 'Servicio API no disponible';
+        el.className = 'estado error';
+      }
+    }
+    async function cargar(categoria) {
+      const url = '/api/documentos' + (categoria ? '?categoria=' + encodeURIComponent(categoria) : '');
+      const d = await (await fetch(url)).json();
+      const filtro = document.getElementById('filtro');
+      if (filtro.options.length === 1) {
+        d.categorias.forEach(c => filtro.add(new Option(c, c)));
+      }
+      document.getElementById('tabla').innerHTML = d.documentos.map(x =>
+        `<tr><td>${x.id}</td><td>${x.titulo}</td><td>${x.categoria}</td><td>${x.version}</td><td>${x.estado}</td></tr>`
+      ).join('');
+    }
+    document.getElementById('filtro').addEventListener('change', e => cargar(e.target.value));
+    comprobarServicio();
+    cargar('');
+  </script>
+</body>
+</html>

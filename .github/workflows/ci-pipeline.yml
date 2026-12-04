@@ -1,0 +1,113 @@
+# Pipeline CI - Catálogo de documentos de consulta
+# Se activa con push y pull_request hacia main.
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # 1) Validación de la configuración de Compose
+  validate-compose:
+    name: Validar compose.yaml
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Crear .env desde .env.example (valores ficticios)
+        run: cp .env.example .env
+      - name: docker compose config
+        run: docker compose config
+
+  # 2) Pruebas unitarias de la API
+  test-api:
+    name: Test API (pytest)
+    runs-on: ubuntu-latest
+    needs: validate-compose
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: pip install -r api/requirements.txt
+      - name: Ejecutar pruebas
+        run: pytest api/tests -v
+
+  # 3) Build de imágenes y prueba de humo sobre /health y /api/documentos
+  build-and-smoke:
+    name: Build y pruebas de humo
+    runs-on: ubuntu-latest
+    needs: test-api
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Crear .env desde .env.example
+        run: cp .env.example .env
+      - name: Build de imágenes
+        run: docker compose build
+      - name: Levantar servicios
+        run: docker compose up -d
+      - name: Esperar a que los servicios estén saludables
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fs http://localhost:8080/health > /dev/null; then
+              echo "Servicio listo"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs
+          exit 1
+      - name: Probar endpoint /health
+        run: curl -fs http://localhost:8080/health
+      - name: Probar endpoint /api/documentos
+        run: curl -fs http://localhost:8080/api/documentos | grep -q '"documentos"'
+      - name: Mostrar estado y logs
+        if: always()
+        run: |
+          docker compose ps
+          docker compose logs --tail=50
+      - name: Detener entorno
+        if: always()
+        run: docker compose down
+
+  # 4) Escaneo opcional de vulnerabilidades (práctica DevSecOps complementaria)
+  security-scan:
+    name: Escaneo de imágenes (opcional)
+    runs-on: ubuntu-latest
+    needs: test-api
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Construir imagen API
+        run: docker build -t s6-api:scan ./api
+      - name: Escanear imagen API con Trivy
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: s6-api:scan
+          severity: CRITICAL
+          exit-code: "0"
+
+  # 5) Deploy simulado: solo muestra el procedimiento, no publica nada
+  deploy-simulado:
+    name: Deploy simulado
+    runs-on: ubuntu-latest
+    needs: [build-and-smoke]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - name: Mostrar procedimiento de despliegue
+        run: |
+          echo "=== DEPLOY SIMULADO (no se publica en servidores externos) ==="
+          echo "Comandos que se ejecutarían en el servidor de destino:"
+          echo "  git pull origin main"
+          echo "  docker compose config"
+          echo "  docker compose up -d --build"
+          echo "  docker compose ps"
+          echo "  curl -fs http://localhost:8080/health"
+          echo "Rollback: git checkout <commit_anterior> && docker compose up -d --build"
