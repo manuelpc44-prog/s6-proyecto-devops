@@ -36,7 +36,7 @@ Git, Docker Desktop con Docker Compose, navegador y (opcional) Python 3.12 para 
 ## Instalación y configuración
 
 ```bash
-git clone <URL_DEL_REPOSITORIO>
+git clone https://github.com/manuelpc44-prog/s6-proyecto-devops
 cd s6-proyecto-devops
 cp .env.example .env        # En PowerShell: Copy-Item .env.example .env
 ```
