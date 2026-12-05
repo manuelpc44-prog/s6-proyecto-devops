@@ -76,7 +76,7 @@ jobs:
         if: always()
         run: docker compose down
 
-  # 4) Escaneo opcional de vulnerabilidades (práctica DevSecOps complementaria)
+   # 4) Escaneo opcional de vulnerabilidades (práctica DevSecOps complementaria)
   security-scan:
     name: Escaneo de imágenes (opcional)
     runs-on: ubuntu-latest
@@ -85,12 +85,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Construir imagen API
-        run: docker build -t s6-api:scan ./api
+      - name: Construir imágenes
+        run: |
+          docker build -t s6-api:scan ./api
+          docker build -t s6-frontend:scan ./frontend
       - name: Escanear imagen API con Trivy
         uses: aquasecurity/trivy-action@master
         with:
           image-ref: s6-api:scan
+          severity: CRITICAL
+          exit-code: "0"
+      - name: Escanear imagen frontend con Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: s6-frontend:scan
           severity: CRITICAL
           exit-code: "0"
 
