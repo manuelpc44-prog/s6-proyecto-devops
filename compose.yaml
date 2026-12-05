@@ -26,7 +26,7 @@ services:
         - CMD
         - python
         - -c
-        - "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health')"
       interval: 10s
       timeout: 3s
       retries: 5
@@ -47,7 +47,7 @@ services:
     networks:
       - red_catalogo
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost/"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
       interval: 10s
       timeout: 3s
       retries: 5
