@@ -90,13 +90,13 @@ jobs:
           docker build -t s6-api:scan ./api
           docker build -t s6-frontend:scan ./frontend
       - name: Escanear imagen API con Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@0.33.1
         with:
           image-ref: s6-api:scan
           severity: CRITICAL
           exit-code: "0"
       - name: Escanear imagen frontend con Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@0.33.1
         with:
           image-ref: s6-frontend:scan
           severity: CRITICAL
